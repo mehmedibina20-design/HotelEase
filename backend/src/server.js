@@ -1,14 +1,39 @@
+
 const express = require("express");
+const sequelize = require("./config/database");
+require("./models");
+const hotelRoutes = require("./routes/hotelRoutes");
+const roomRoutes = require("./routes/roomRoutes");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+
+app.use("/api/hotels", hotelRoutes);
+app.use("/api/rooms", roomRoutes);
 
 app.get("/", (req, res) => {
     res.send("Welcome to HotelEase API!");
 });
 
-app.listen(PORT, () => {
-    console.log(`HotelEase server running on port ${PORT}`);
-});
+const startServer = async () => {
+    try {
+        await sequelize.authenticate();
+
+        console.log("Database connection established successfully.");
+
+        await sequelize.sync();
+
+        console.log("Database tables synchronized successfully.");
+
+        app.listen(PORT, () => {
+            console.log(`HotelEase server running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Unable to start server:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
