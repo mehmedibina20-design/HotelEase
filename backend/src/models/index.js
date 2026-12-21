@@ -1,6 +1,8 @@
+
 const User = require("./User");
 const Hotel = require("./Hotel");
 const Room = require("./Room");
+const Booking = require("./Booking");
 
 // One Hotel has many Rooms
 Hotel.hasMany(Room, {
@@ -19,8 +21,43 @@ Room.belongsTo(Hotel, {
     },
 });
 
+// One User has many Bookings
+User.hasMany(Booking, {
+    foreignKey: {
+        name: "userId",
+        allowNull: false,
+    },
+    onDelete: "CASCADE",
+});
+
+// Each Booking belongs to one User
+Booking.belongsTo(User, {
+    foreignKey: {
+        name: "userId",
+        allowNull: false,
+    },
+});
+
+// One Room has many Bookings
+Room.hasMany(Booking, {
+    foreignKey: {
+        name: "roomId",
+        allowNull: false,
+    },
+    onDelete: "CASCADE",
+});
+
+// Each Booking belongs to one Room
+Booking.belongsTo(Room, {
+    foreignKey: {
+        name: "roomId",
+        allowNull: false,
+    },
+});
+
 module.exports = {
     User,
     Hotel,
     Room,
+    Booking,
 };
