@@ -3,6 +3,7 @@ const User = require("./User");
 const Hotel = require("./Hotel");
 const Room = require("./Room");
 const Booking = require("./Booking");
+const Payment = require("./Payment");
 
 // One Hotel has many Rooms
 Hotel.hasMany(Room, {
@@ -55,9 +56,27 @@ Booking.belongsTo(Room, {
     },
 });
 
+// One Booking has one Payment
+Booking.hasOne(Payment, {
+    foreignKey: {
+        name: "bookingId",
+        allowNull: false,
+    },
+    onDelete: "CASCADE",
+});
+
+// Each Payment belongs to one Booking
+Payment.belongsTo(Booking, {
+    foreignKey: {
+        name: "bookingId",
+        allowNull: false,
+    },
+});
+
 module.exports = {
     User,
     Hotel,
     Room,
     Booking,
+    Payment,
 };
