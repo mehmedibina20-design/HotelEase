@@ -1,3 +1,4 @@
+
 const { Booking, Room } = require("../models");
 const { Op } = require("sequelize");
 const sequelize = require("../config/database");
@@ -15,7 +16,6 @@ const isValidDate = (date) => {
 };
 
 // Create a new booking
-
 const createBooking = async (req, res) => {
     try {
         const { roomId, checkInDate, checkOutDate, guests } = req.body;
@@ -152,7 +152,6 @@ const createBooking = async (req, res) => {
         });
     }
 };
-
 
 // Get bookings of the logged-in user
 const getMyBookings = async (req, res) => {
