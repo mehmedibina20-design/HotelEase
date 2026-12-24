@@ -1,5 +1,5 @@
 
-const { Payment, Booking } = require("../models");
+const { Payment, Booking, User, OutboxEvent } = require("../models");
 const { randomUUID } = require("crypto");
 
 // Create a payment for a booking
@@ -142,6 +142,31 @@ const processPayment = async (req, res) => {
 
         await payment.save({ transaction });
         await booking.save({ transaction });
+
+        // Create an Outbox event when payment is successful
+        if (result === "successful") {
+            const user = await User.findByPk(booking.userId, {
+                transaction,
+            });
+
+            if (!user) {
+                throw new Error("Booking customer not found");
+            }
+
+            await OutboxEvent.create({
+                eventType: "booking.confirmed",
+                payload: {
+                    bookingId: booking.id,
+                    userId: user.id,
+                    customerName: `${user.firstName} ${user.lastName}`,
+                    customerEmail: user.email,
+                    checkInDate: booking.checkInDate,
+                    checkOutDate: booking.checkOutDate,
+                    guests: booking.guests,
+                },
+                status: "pending",
+            }, { transaction });
+        }
 
         await transaction.commit();
 

@@ -4,6 +4,8 @@ const Hotel = require("./Hotel");
 const Room = require("./Room");
 const Booking = require("./Booking");
 const Payment = require("./Payment");
+const OutboxEvent = require("./OutboxEvent");
+const NotificationLog = require("./NotificationLog");
 
 // One Hotel has many Rooms
 Hotel.hasMany(Room, {
@@ -79,4 +81,6 @@ module.exports = {
     Room,
     Booking,
     Payment,
+    OutboxEvent,
+     NotificationLog,
 };
