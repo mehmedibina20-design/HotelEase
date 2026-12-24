@@ -9,6 +9,9 @@ const authRoutes = require("./routes/authRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 
+const { connectRabbitMQ } = require("./config/rabbitmq");
+const { publishPendingEvents } = require("./services/outboxPublisher");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -34,9 +37,18 @@ const startServer = async () => {
 
         console.log("Database tables synchronized successfully.");
 
+        await connectRabbitMQ();
+
+        console.log("Starting Outbox Publisher...");
+
+        await publishPendingEvents();
+
+        setInterval(publishPendingEvents, 5000);
+
         app.listen(PORT, () => {
             console.log(`HotelEase server running on port ${PORT}`);
         });
+
     } catch (error) {
         console.error("Unable to start server:", error.message);
         process.exit(1);
