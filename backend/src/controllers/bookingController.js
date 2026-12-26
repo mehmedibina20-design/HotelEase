@@ -1,5 +1,5 @@
 
-const { Booking, Room } = require("../models");
+const { Booking, Room, User, Hotel } = require("../models");
 const { Op } = require("sequelize");
 const sequelize = require("../config/database");
 
@@ -164,6 +164,53 @@ const getMyBookings = async (req, res) => {
                 {
                     model: Room,
                     attributes: ["id", "roomNumber", "roomType", "pricePerNight"],
+                    include: [
+                        {
+                            model: Hotel,
+                            attributes: ["id", "name", "city", "country"],
+                        },
+                    ],
+                },
+            ],
+            order: [["createdAt", "DESC"]],
+        });
+
+        return res.status(200).json({
+            success: true,
+            count: bookings.length,
+            data: bookings,
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: error.message,
+        });
+    }
+};
+
+// Get all bookings (Admin only)
+const getAllBookings = async (req, res) => {
+    try {
+        const bookings = await Booking.findAll({
+            include: [
+                {
+                    model: User,
+                    attributes: ["id", "firstName", "lastName", "email"],
+                },
+                {
+                    model: Room,
+                    attributes: [
+                        "id",
+                        "roomNumber",
+                        "roomType",
+                        "pricePerNight",
+                    ],
+                    include: [
+                        {
+                            model: Hotel,
+                            attributes: ["id", "name", "city", "country"],
+                        },
+                    ],
                 },
             ],
             order: [["createdAt", "DESC"]],
@@ -269,6 +316,7 @@ const updateBookingStatus = async (req, res) => {
 module.exports = {
     createBooking,
     getMyBookings,
+    getAllBookings,
     cancelBooking,
     updateBookingStatus,
 };

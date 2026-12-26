@@ -1,4 +1,6 @@
+
 const express = require("express");
+const cors = require("cors");
 
 const hotelRoutes = require("../routes/hotelRoutes");
 const roomRoutes = require("../routes/roomRoutes");
@@ -9,6 +11,15 @@ const paymentRoutes = require("../routes/paymentRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
+
+// CORS Configuration
+app.use(
+    cors({
+        origin: "http://localhost:5173",
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
+    })
+);
 
 // Middleware
 app.use(express.json());
