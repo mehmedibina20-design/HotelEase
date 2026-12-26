@@ -5,6 +5,9 @@ const router = express.Router();
 const { Op } = require("sequelize");
 const { Room, Hotel } = require("../models");
 
+const verifyToken = require("../middleware/authMiddleware");
+const checkRole = require("../middleware/roleMiddleware");
+
 const validStatuses = ["active", "maintenance", "inactive"];
 
 // Validate ID
@@ -91,7 +94,7 @@ const validateRoomData = (data, isUpdate = false) => {
 
     if (
         data.hotelId !== undefined &&
-        (!isValidId(String(data.hotelId)))
+        !isValidId(String(data.hotelId))
     ) {
         return "Invalid hotel ID";
     }
@@ -106,7 +109,7 @@ const validateRoomData = (data, isUpdate = false) => {
     return null;
 };
 
-// GET - Retrieve all rooms
+// GET - Retrieve all rooms (Public)
 router.get("/", async (req, res) => {
     try {
         const rooms = await Room.findAll({
@@ -126,8 +129,8 @@ router.get("/", async (req, res) => {
     }
 });
 
-// POST - Create a new room
-router.post("/", async (req, res) => {
+// POST - Create a new room (Admin only)
+router.post("/", verifyToken, checkRole("admin"), async (req, res) => {
     try {
         const {
             hotelId,
@@ -189,7 +192,7 @@ router.post("/", async (req, res) => {
     }
 });
 
-// GET - Retrieve a room by ID
+// GET - Retrieve a room by ID (Public)
 router.get("/:id", async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
@@ -222,8 +225,8 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-// PUT - Update a room
-router.put("/:id", async (req, res) => {
+// PUT - Update a room (Admin only)
+router.put("/:id", verifyToken, checkRole("admin"), async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({
@@ -333,8 +336,8 @@ router.put("/:id", async (req, res) => {
     }
 });
 
-// DELETE - Delete a room
-router.delete("/:id", async (req, res) => {
+// DELETE - Delete a room (Admin only)
+router.delete("/:id", verifyToken, checkRole("admin"), async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({

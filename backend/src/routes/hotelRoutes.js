@@ -4,6 +4,9 @@ const router = express.Router();
 
 const { Hotel } = require("../models");
 
+const verifyToken = require("../middleware/authMiddleware");
+const checkRole = require("../middleware/roleMiddleware");
+
 // Validate ID
 const isValidId = (id) => {
     return /^\d+$/.test(id) && Number(id) > 0;
@@ -31,7 +34,7 @@ const handleError = (res, error, defaultMessage) => {
     });
 };
 
-// GET - Retrieve all hotels
+// GET - Retrieve all hotels (Public)
 router.get("/", async (req, res) => {
     try {
         const hotels = await Hotel.findAll();
@@ -46,8 +49,8 @@ router.get("/", async (req, res) => {
     }
 });
 
-// POST - Create a new hotel
-router.post("/", async (req, res) => {
+// POST - Create a new hotel (Admin only)
+router.post("/", verifyToken, checkRole("admin"), async (req, res) => {
     try {
         const {
             name,
@@ -81,9 +84,11 @@ router.post("/", async (req, res) => {
             }
         }
 
-        if (!Number.isInteger(Number(starRating)) ||
+        if (
+            !Number.isInteger(Number(starRating)) ||
             Number(starRating) < 1 ||
-            Number(starRating) > 5) {
+            Number(starRating) > 5
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Star rating must be an integer between 1 and 5",
@@ -117,23 +122,11 @@ router.post("/", async (req, res) => {
             data: hotel,
         });
     } catch (error) {
-        if (
-            error.name === "SequelizeValidationError" ||
-            error.name === "SequelizeUniqueConstraintError"
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: error.errors
-                    ? error.errors.map((item) => item.message)
-                    : error.message,
-            });
-        }
-
         handleError(res, error, "Failed to create hotel");
     }
 });
 
-// GET - Retrieve a hotel by ID
+// GET - Retrieve a hotel by ID (Public)
 router.get("/:id", async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
@@ -161,8 +154,8 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-// PUT - Update a hotel
-router.put("/:id", async (req, res) => {
+// PUT - Update a hotel (Admin only)
+router.put("/:id", verifyToken, checkRole("admin"), async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({
@@ -261,8 +254,8 @@ router.put("/:id", async (req, res) => {
     }
 });
 
-// DELETE - Delete a hotel
-router.delete("/:id", async (req, res) => {
+// DELETE - Delete a hotel (Admin only)
+router.delete("/:id", verifyToken, checkRole("admin"), async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({
