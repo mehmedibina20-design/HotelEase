@@ -1,5 +1,5 @@
 
-const { Booking, Room, User, Hotel } = require("../models");
+const { Booking, Room, User, Hotel, OutboxEvent } = require("../models");
 const { Op } = require("sequelize");
 const sequelize = require("../config/database");
 
@@ -274,6 +274,8 @@ const cancelBooking = async (req, res) => {
 
 // Update booking status (Admin only)
 const updateBookingStatus = async (req, res) => {
+    const transaction = await sequelize.transaction();
+
     try {
         const { status } = req.body;
 
@@ -285,21 +287,56 @@ const updateBookingStatus = async (req, res) => {
         ];
 
         if (!allowedStatuses.includes(status)) {
+            await transaction.rollback();
+
             return res.status(400).json({
                 message: "Invalid booking status",
             });
         }
 
-        const booking = await Booking.findByPk(req.params.id);
+        const booking = await Booking.findByPk(req.params.id, {
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+        });
 
         if (!booking) {
+            await transaction.rollback();
+
             return res.status(404).json({
                 message: "Booking not found",
             });
         }
 
+        const previousStatus = booking.status;
+
         booking.status = status;
-        await booking.save();
+        await booking.save({ transaction });
+
+        if (previousStatus !== "confirmed" && status === "confirmed") {
+            const user = await User.findByPk(booking.userId, {
+                transaction,
+            });
+
+            if (!user) {
+                throw new Error("Booking customer not found");
+            }
+
+            await OutboxEvent.create({
+                eventType: "booking.confirmed",
+                payload: {
+                    bookingId: booking.id,
+                    userId: user.id,
+                    customerName: `${user.firstName} ${user.lastName}`,
+                    customerEmail: user.email,
+                    checkInDate: booking.checkInDate,
+                    checkOutDate: booking.checkOutDate,
+                    guests: booking.guests,
+                },
+                status: "pending",
+            }, { transaction });
+        }
+
+        await transaction.commit();
 
         return res.status(200).json({
             message: "Booking status updated successfully",
@@ -307,6 +344,10 @@ const updateBookingStatus = async (req, res) => {
         });
 
     } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+
         return res.status(500).json({
             message: error.message,
         });
